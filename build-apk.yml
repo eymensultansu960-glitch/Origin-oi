@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'origin-source.zip'
+      - 'app/**'
+      - '*.kts'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kaynak zip'ini ac (varsa)
+        run: |
+          if [ -f origin-source.zip ]; then
+            unzip -o origin-source.zip
+            rm origin-source.zip
+            git config user.name "origin-bot"
+            git config user.email "origin-bot@users.noreply.github.com"
+            git add -A
+            git commit -m "Kaynak dosyalari acildi"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+
+      - name: Proje var mi kontrol et
+        run: test -f settings.gradle.kts || (echo "Kaynak yok: origin-source.zip yukleyin" && exit 1)
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Derle
+        run: gradle assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: origin-game-engine-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Release olarak yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" \
+            app/build/outputs/apk/debug/app-debug.apk \
+            --title "Build ${{ github.run_number }}" \
+            --notes "Debug APK (Asama 1)"
