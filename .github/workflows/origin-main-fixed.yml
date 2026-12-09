@@ -50,9 +50,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          KOTLIN_FILE="$GITHUB_WORKSPACE/extracted/app/src/main/java/com/origin/gameengine/ui/AgentWorkflowScreen.kt"
-          if [ ! -f "$KOTLIN_FILE" ]; then
-            echo "::error::AgentWorkflowScreen.kt dosyası bulunamadı."
+          KOTLIN_FILE="$(find "$PROJECT_DIR/app/src/main/java" -type f -name "AgentWorkflowScreen.kt" -print -quit)"
+          if [ -z "$KOTLIN_FILE" ] || [ ! -f "$KOTLIN_FILE" ]; then
+            echo "::error::AgentWorkflowScreen.kt bulunamadı. Aranan proje: $PROJECT_DIR"
+            echo "Ajan ekranı dosyaları:"
+            find "$PROJECT_DIR/app/src/main" -type f -name "*Workflow*Screen.kt" -print || true
             exit 1
           fi
           python3 - "$KOTLIN_FILE" <<'PY'
