@@ -1,76 +1,158 @@
-# ORIGIN GAME ENGINE — v0.3.0 | Ajan Akışı + 3D Editör + Sürüm Geçmişi
+# ORIGIN GAME ENGINE — Kibrit Protokolü Uygulama Görevi
 
-Derleme: Gradle 8.7, AGP 8.5.2, Kotlin 1.9.24, Compose BOM 2024.06.00, JDK 17.
-Sürüm: 0.3.0 (versionCode 5) — yerel proje sürüm geçmişi ve güvenli geri yükleme.
-Çıktı: debug APK (app-debug.apk). minSdk 26, hedef Android 12 uyumlu.
+## Amaç
 
-## Ajan sistemi (v0.2)
-İş akışı: ChatGPT planlama → Kimi tasarım → Claude kod geliştirme → DeepSeek analiz/optimizasyon → ChatGPT son kontrol. Her adımın görevi panoya kopyalanır; AI yanıtı kullanıcı tarafından uygulamadan kopyalanıp ilgili alana yapıştırılır. Çıktı yerel proje klasörüne kaydedilir. Kullanıcı onaylamadan sonraki ajana geçilmez. Bu sürüm otomatik API bağlantısı veya uygulamalar arası gizli mesaj okuma yapmaz.
+ORIGIN GAME ENGINE içindeki AI TEAM ROOM'a **Kibrit Protokolü** ekle. Altı ajan tek bir ortak konuşma akışında sırayla çalışsın. Proje 0.5.0 altyapısındaki mevcut Kotlin/Jetpack Compose yapısını, TeamStore, TeamCloud, TeamRoomScreen ve ORIGIN CLOUD senkronizasyonunu koru. Var olan özellikleri bozma; baştan yazma.
 
-## Önemli
-Bu kod bu ortamda DERLENEMEDİ (Android SDK/Maven erişimi yok). İlk GitHub Actions
-çalışması derleme hatası verebilir. Hata günlüğünü Claude'a yapıştır, düzeltilir.
+## Kesin çalışma kuralı: dış anahtar gerektirmeyen tarayıcı aktarımı
 
-## Telefondan GitHub Actions ile APK üretme
-1. Bu ZIP'i açıp içindeki `origin_upgrade` klasörünün **içeriğini** (özellikle `app/`, `build.gradle.kts`, `settings.gradle.kts` ve `.github/`) Android projesinin GitHub deposunun köküne yükle.
-2. Commit işleminden sonra `.github/workflows/build-apk.yml` otomatik derleme başlatır. Elle başlatmak için GitHub → Actions → **Build ORIGIN GAME ENGINE APK** → Run workflow.
-3. İşlem başarılı olunca ilgili çalıştırmayı aç; **Artifacts** bölümündeki `ORIGIN-GAME-ENGINE-v0.3.0-debug` dosyasını indirip ZIP'ten `app-debug.apk` dosyasını çıkar.
-4. Bu bir debug APK'dır. İlk kurulumda Android'in uygulama yükleme izni istemesi normaldir.
+Kullanıcıda ücretli model erişimi veya özel bağlantı anahtarları bulunmuyor. Bu nedenle:
 
-Not: ZIP dosyasını depoya yalnızca tek bir arşiv dosyası olarak yüklersen Android projesi kök dizinde açılmış olmaz ve bu iş akışı derleme yapamaz. Arşivin içindeki proje dosyaları depo köküne yerleştirilmelidir.
+- Herhangi bir ücretli model çağrısı, gizli anahtar, sunucu anahtarı veya yeni ücretli servis ekleme.
+- Yapay zekâlardan gerçek cevap gelmiş gibi sahte mesaj üretme.
+- AI sitelerinin sayfalarını otomatik kazıma, DOM üzerinden kontrol etme veya oturum bilgilerini okumaya çalışma.
+- Bunun yerine **kullanıcı kontrollü tarayıcı aktarımı** kur: uygulama seçili ajana ait hazır istemi panoya kopyalasın ve ilgili AI web sayfasını Android'in varsayılan tarayıcısında açsın. Kullanıcı cevabı AI sitesinden alıp ORIGIN TEAM ROOM'a geri yapıştırsın. Kaydedilen cevap ortak sohbetin gerçek mesajı olsun.
+- Ajan web sayfalarının adreslerini tek bir `AgentProvider` yapılandırmasında tut. URL'leri kodun birçok yerine dağıtma. Kullanıcı daha sonra ayarlardan adresleri değiştirebilsin.
 
-## Paket adları
-AiTeam.kt ve AndroidManifest.xml (<queries>) içindeki paket adları doğrulanmadı;
-bir uygulama "Kurulu değil" görünüyorsa telefondaki gerçek paket adını iki yerde de güncelle.
+Önerilen varsayılan adresler (kullanıcı değiştirebilir):
+- GPT: `https://chatgpt.com/`
+- Claude: `https://claude.ai/`
+- Kimi: `https://kimi.com/`
+- Qwen: `https://chat.qwen.ai/`
+- DeepSeek: `https://chat.deepseek.com/`
 
-## 3D Editör (v0.2 eklentisi)
-İki mod: (1) ORIGIN sahne editörü — assets/editor/index.html, PlayCanvas motoruyla; nesne ekle/sil/taşı/döndür/ölçekle,
-kamera-ışık-materyal düzenleme, kaydet/yeniden aç (projects/<id>/scenes/main.json). (2) PlayCanvas Editor — playcanvas.com/editor
-WebView'da açılır; giriş sitenin kendi ekranında yapılır, uygulamada köprü yoktur, kimlik bilgileri okunmaz.
-Motor dosyası: https://github.com/playcanvas/engine sürümünden `playcanvas.min.js` dosyasını app/src/main/assets/editor/ içine koy (çevrimdışı çalışır).
-Dosya yoksa HTML sabit sürümlü jsDelivr adresini dener (internet gerekir); ikisi de yoksa uygulama hata gösterir.
-DURUM: Bu kod derlenmedi ve çalıştırılmadı (bkz. docs/PLAN.md).
+Bu adresleri çalışır durumda varsayma; açılma hatasını kullanıcıya bildir ve URL'yi ayarlardan düzenleme seçeneği sun.
 
+## Sabit ajan sırası
 
-## Paylaşımdan Ekle + ORIGIN CLOUD (v0.2.1)
-- Android ACTION_SEND / text/* alıcısı eklendi. Başka uygulamada Paylaş menüsünden ORIGIN GAME ENGINE seçilebilir.
-- İçerik önce düzenlenebilir önizlemeye gelir; kullanıcı onaylamadan kaydedilmez.
-- Yerel gelen kutusu uygulamanın özel alanında shared_inbox.json dosyasında tutulur.
-- Supabase e-posta/şifre giriş ve kayıt, yenileme belirteci ve şifreli oturum depolama eklendi.
-- Oturum açıldığında içerik origin-cloud-api /inbox uç noktasına aktarılabilir; çevrimdışı içerik cihazda bekler.
-- APK'da yalnızca Supabase publishable anahtarı bulunur; service_role veya AI sağlayıcı anahtarları bulunmaz.
-- Android SDK bu çalışma ortamında bulunmadığından APK derlemesi ve cihaz testi yapılamadı. GitHub Actions ile derlenip cihazda test edilmelidir.
+Her görevde sıra tam olarak şu şekilde olsun:
 
+1. **GPT — Planlayıcı:** Görevi anla, kapsamı ve başarı ölçütlerini çıkar, ilk planı yaz.
+2. **Claude — Mimar:** GPT planını incele, mimariyi ve uygulanabilir adımları geliştir.
+3. **Kimi — Fikir üretici:** Alternatifleri, kullanıcı deneyimini ve gözden kaçan ihtiyaçları değerlendir.
+4. **Qwen — Teknik mühendis:** Teknik uygulanabilirliği, veri akışını, dosyaları ve entegrasyonları denetle.
+5. **DeepSeek — Kod denetçisi:** Hata, çakışma, güvenlik, performans ve test risklerini incele.
+6. **GPT — Son birleştirici:** Önceki beş cevabı karşılaştır, çelişkileri çöz, tek bir nihai plan ve yapılacaklar listesi oluştur.
 
-## ORIGIN GAME ENGINE 0.2.2
+İlk ve son GPT aynı sağlayıcı sayfasını açabilir ama farklı rol istemi kullanmalıdır. Ekranda `GPT 1/6 — Planlayıcı` ve `GPT 6/6 — Son Birleştirici` şeklinde ayrı göster.
 
-### Bu sürümde
-- Ana ekran yenilendi: ORIGIN başlık alanı, üretim/başlangıç kartı, özet sayaçları, araç kartları ve proje listesi.
-- Ana ekrandan ORIGIN CLOUD'a tek dokunuşla misafir oturumu açma eklendi.
-- Paylaşımdan Ekle ekranına e-posta gerektirmeyen misafir bağlantısı eklendi.
-- Misafir oturumu EncryptedSharedPreferences içinde cihazda şifreli olarak saklanır ve Access/Refresh token ile yenilenebilir.
-- Misafir oturumunun cihazla sınırlı olduğu ve çıkışta erişimin kaybolabileceği kullanıcıya açıklanır.
+## Kullanıcı akışı
 
-### Önemli
-Misafir hesaplar kalıcı kimlik doğrulama değildir. Android uygulamasının verileri temizlenirse veya oturum kapatılırsa bu hesaba erişim kaybedilebilir. Kalıcı hesap bağlantısı/hesaba dönüştürme bu sürümün kapsamı dışındadır.
+1. AI TEAM ROOM içinde **Kibrit Oturumu Başlat** düğmesi bulunur.
+2. Kullanıcı görev metnini girer. Oturum benzersiz bir ID ile oluşturulur.
+3. Ekranda mevcut ajan, sıra numarası, toplam ajan sayısı, ilerleme göstergesi ve ortak konuşma geçmişi görünür.
+4. **İstemi Kopyala ve Ajanı Aç** düğmesi:
+   - O ajanın rolünü,
+   - kullanıcının ilk görevini,
+   - bu oturumdaki önceki tüm ajan cevaplarının ilgili bağlam özetini,
+   - önceki ajandan gelen açık soruları ve kararlaştırılan noktaları,
+   - bu ajandan beklenen cevap biçimini
+   içeren bir istem hazırlar.
+   - Android ClipboardManager ile panoya kopyalar.
+   - Intent.ACTION_VIEW ile o ajanın web sayfasını varsayılan tarayıcıda açar.
+   - Açılan sayfada kullanıcı istemi kendisi yapıştırır ve gönderir.
+5. Kullanıcı ORIGIN'e döndüğünde cevap alanına ajanın yanıtını yapıştırır.
+6. **Cevabı Kaydet ve Kibriti Devret** düğmesi yanıtı doğrular, ortak sohbete ajan adı ve sıra numarasıyla kaydeder, sonra sıradaki ajana geçer.
+7. Son GPT cevabı kaydedildiğinde oturum `COMPLETED` olur; özet ve görev listesi sabitlenir.
 
-### Derleme
-Android Studio / GitHub Actions üzerinde `gradle assembleDebug` ile derlenebilir. Bu teslim ortamında Android SDK bulunmadığından APK derlemesi ve gerçek cihaz testi yapılmamıştır.
+## İstem formatı
 
+Her ajan için aynı görev bağlamını koru ama rol talimatını değiştir. İstem şu kuralları içersin:
 
-## ORIGIN GAME ENGINE 0.3.0
+- “Sen ORIGIN GAME ENGINE AI TEAM'in [ajan rolü] üyesisin.”
+- “Aşağıdaki ortak konuşmanın tamamını dikkate al; önceki cevapları tekrarlamak yerine geliştir.”
+- “Önceki ajanın iddialarında hata veya eksik görürsen açıkça belirt ve gerekçelendir.”
+- “Henüz doğrulanmamış teknik varsayımları gerçekmiş gibi sunma.”
+- “Kod değişikliği öneriyorsan dosya yolu, değişiklik özeti, risk ve test adımlarını yaz.”
+- “Son ajan değilsen nihai kararı tek başına verme; sonraki ajana aktarılacak açık noktaları belirt.”
+- Son GPT için: “Tüm görüşleri sentezle; fikir birliği, anlaşmazlık, riskler ve uygulanacak nihai planı ayrı başlıklarda ver.”
 
-### Yeni özellikler
-- Proje kartından **Yedekler** ekranı açılır.
-- `project.json`, `agent_workflow.json`, `scenes/` ve `scripts/` dosyaları tek yerel sürüm yedeğinde saklanır.
-- Yedek açıklaması eklenebilir; en fazla 10 sürüm tutulur. Tek bir yedeğin boyutu 25 MB ile sınırlandırılmıştır.
-- Geri yüklemeden önce mevcut durum otomatik güvenlik yedeğine alınır.
-- Sürüm geçmişi internet gerektirmez ve şu an ORIGIN CLOUD'a yüklenmez. Uygulama verileri silinirse yerel yedekler de silinir.
-- ORIGIN CLOUD token yenilemesinde geçici ağ/sunucu hataları artık kayıtlı oturumu otomatik silmez.
+## Ortak sohbet ve kayıt
 
-### Sürüm numarası
-- `versionCode`: 5
-- `versionName`: 0.3.0
+- Her oturumun bütün cevapları tek bir konuşma zaman çizelgesinde görünmeli.
+- Her mesajda `sessionId`, `turnIndex`, `agentId`, `agentDisplayName`, `role`, `content`, `createdAt`, `status` alanları bulunmalı.
+- Mesaj kaydı mevcut TeamStore/TeamCloud düzeni üzerinden yapılmalı. ORIGIN CLOUD bağlı değilse yerel kaydı sürdür ve senkronizasyon bekleyen durumunu belirt.
+- Aynı yanıtın çift kaydedilmesini önlemek için her cevapta benzersiz `messageId`/`turnId` kullan; tekrar gönderimde idempotent davran.
+- Oturum ve sıra durumu uygulama kapanıp açılsa da korunmalı.
+- Aynı projeye bağlı diğer cihazlarda aynı ORIGIN CLOUD hesabı kullanıldığında oturum ve mesajlar senkronize olmalı.
+- Oturum başına yalnızca bir aktif ajan sırası olsun. İki cihaz aynı anda cevap gönderirse çakışmayı tespit et; sessizce bir cevabı silme veya üstüne yazma.
 
-### Derleme / test durumu
-Bu kaynak paketi burada Android SDK bulunmadığı için APK olarak derlenemedi ve gerçek cihazda doğrulanamadı. Pakete, GitHub Actions üzerinde Gradle 8.7 / JDK 17 ile debug APK üreten bir iş akışı eklendi. APK üretildikten sonra yedek oluşturma, geri yükleme ve bulut oturumu akışı cihazda test edilmelidir.
+## Durum makinesi
+
+En az şu durumları tanımla:
+
+- `READY`: ilk ajan başlamayı bekliyor.
+- `WAITING_FOR_AGENT`: istem hazırlanabilir; ajan sırası bekleniyor.
+- `WAITING_FOR_USER_REPLY`: tarayıcıya aktarım yapıldı, kullanıcının cevabı bekleniyor.
+- `SAVING_REPLY`: cevap kaydediliyor.
+- `PAUSED`: oturum geçici durduruldu.
+- `COMPLETED`: altı ajan tamamlandı.
+- `ERROR`: kurtarılabilir hata oluştu.
+
+Kurallar:
+- Boş cevap kaydedilemez.
+- Cevap kaydedilmeden sıra ilerlemez.
+- Kullanıcı isterse ajanı atlayabilir; atlama olayını ortak sohbete sistem mesajı olarak ekle.
+- Oturum durdurulup devam ettirilebilir.
+- Önceki ajanın cevabı düzenlenirse sonraki istemler güncel mesaj geçmişinden hazırlanmalı; düzenleme geçmişi kaybolmamalı.
+- Aynı oturum yanlışlıkla iki kez başlatılırsa açık bir onay olmadan ikinci oturum oluşturma.
+
+## Güvenlik ve veri kontrolü
+
+- Proje dosyalarını, kodları veya özel bulut verilerini otomatik olarak dış AI sayfalarına gönderme.
+- İsteme eklenecek dosya/metin bağlamı kullanıcı tarafından açıkça seçilsin ve gönderimden önce önizlensin.
+- Varsayılan olarak sadece görev metni ve aynı oturumun ajan mesajlarını aktar.
+- Clipboard içeriğine hassas kimlik bilgisi, oturum tokenı veya gizli yapılandırma ekleme.
+- Kullanıcıya her aktarım öncesi hangi metnin kopyalanacağını göster.
+
+## Arayüz
+
+Mevcut koyu ORIGIN tasarımını ve turuncu vurgu dilini koru. Yeni alanlar:
+
+- Üstte `KİBRİT PROTOKOLÜ` başlığı ve `n/6` ilerlemesi.
+- Altı ajanın sırasını gösteren küçük yatay/dikey zaman çizelgesi.
+- Aktif ajan için rol açıklaması.
+- `İstemi Kopyala ve Ajanı Aç` düğmesi.
+- Çok satırlı yanıt alanı.
+- `Cevabı Kaydet ve Kibriti Devret`, `Ajanı Atla`, `Duraklat/Devam Et` kontrolleri.
+- Ortak sohbet zaman çizelgesinde ajan mesajları ve tur numaraları.
+- Tamamlanınca nihai GPT sentezini ve kopyalanabilir görev listesini göster.
+
+Android küçük ekranlarında taşma olmamalı; tüm düğmeler dokunmatik kullanılabilmeli.
+
+## Teknik uygulama kuralları
+
+1. Önce mevcut kaynak kodu incele ve gerçek sınıf/adlandırmaları belirle.
+2. TeamRoomScreen, TeamStore, TeamCloud ve mevcut sohbet modelleriyle uyumlu en küçük değişikliği yap.
+3. Yeni kodu ayrı, test edilebilir bileşenlere ayır: örneğin `KibritOrchestrator`, `KibritSession`, `KibritTurn`, `AgentProvider`.
+4. Android dış tarayıcı açma ve pano kopyalama işlerini UI katmanında güvenli şekilde uygula.
+5. Mevcut AI entegrasyonlarını silme; ancak Kibrit'in varsayılan yolu tarayıcı aktarımı olsun ve herhangi bir gizli anahtar istemesin.
+6. Yeni veritabanı değişikliği gerekiyorsa migration ekle; mevcut verileri silme veya tabloyu sıfırlama.
+7. Hata mesajları Türkçe olsun.
+8. Sürüm numarasını proje düzenine uygun şekilde `0.6.0` olarak güncelle ve README/PLAN/TEST_REPORT belgelerini güncelle.
+9. Çalıştırılamayan testleri geçmiş gibi raporlama. Android SDK/Gradle yoksa bunu açıkça belirt.
+
+## Zorunlu testler
+
+- Sıra: GPT → Claude → Kimi → Qwen → DeepSeek → GPT.
+- Her cevap kaydedilince tam bir sonraki ajana geçilmesi.
+- Boş cevapta sıra ilerlememesi.
+- Aynı yanıtın iki defa kaydedilmemesi.
+- Uygulama kapanıp açılınca aktif sıra ve geçmişin korunması.
+- Ajan atlama, duraklatma ve devam ettirme.
+- Son GPT'den sonra oturumun tamamlanması; yedinci ajana geçilmemesi.
+- Çevrimdışıyken yerel kayıt ve bulut geri geldiğinde senkronizasyon.
+- Küçük ekran ve dokunmatik kullanım.
+
+## Teslim raporu
+
+İş bitince şunları bildir:
+
+1. Değiştirilen/eklenen dosyalar.
+2. Kibrit akışının nasıl çalıştığı.
+3. Gerçekten çalıştırılan testler ve sonuçları.
+4. Çalıştırılamayan testler ve nedenleri.
+5. Kullanıcının Android telefonda nasıl deneyeceği.
+6. Hiçbir ajan cevabının otomatikmiş gibi taklit edilmediğinin teyidi.
+
+**Önemli:** Önce mevcut projeyi incele. Çalışan özellikleri koru. Sahte ajan cevapları, ücretli servis gereksinimi veya kullanıcıdan gizli veri aktarımı ekleme.
